@@ -1,0 +1,8 @@
+name: mcqpilot
+channels:
+  - defaults
+dependencies:
+  - python=3.11
+  - console_shortcut
+  - numpy
+prefix: C:\Users\admin\.conda\envs\mcqpilot
