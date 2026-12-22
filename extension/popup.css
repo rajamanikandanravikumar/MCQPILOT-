@@ -9,3 +9,9 @@ button:hover{background:#114f48}button:disabled{opacity:.65}
 output:not(:empty){display:block;padding:12px;border-radius:10px;background:#daf6e9;font-weight:600;margin-bottom:12px;overflow-wrap:anywhere}
 output.error:not(:empty){background:#ffe9e1;color:#8a2c12}
 small{display:block;font-size:12px;margin:0}
+#advance{background:#e1f1ed;color:#104f47;border:1px solid #82b8ac}#advance:hover{background:#c6e8df}small+output{margin-top:10px}
+button[hidden]{display:none}
+#ask{background:#e1f1ed;color:#104f47}
+#run.stop{background:#a6372e}
+button:disabled{cursor:default}
+output:not(:empty){margin:12px 0}

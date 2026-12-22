@@ -1,9 +1,21 @@
 {
   "manifest_version": 3,
   "name": "MCQ Pilot",
-  "version": "0.1.0",
-  "description": "Read one selected practice MCQ and ask your local Flask server for a predicted answer.",
-  "permissions": ["activeTab", "scripting"],
-  "host_permissions": ["http://127.0.0.1/*"],
-  "action": {"default_popup": "popup.html", "default_title": "MCQ Pilot"}
+  "version": "0.3.0",
+  "description": "Read text questions and advance through a permitted Moodle practice quiz using your local MCQ Pilot server.",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "MCQ Pilot"
+  },
+  "background": {
+    "service_worker": "worker.js"
+  }
 }
