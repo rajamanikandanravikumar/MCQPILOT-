@@ -1,0 +1,11 @@
+body{width:326px;margin:0;padding:20px;font:14px/1.45 "Segoe UI",sans-serif;color:#16363d;background:#f6faf9}
+header{display:flex;align-items:center;gap:10px;font-size:19px;font-weight:700;margin-bottom:20px}
+label{font-weight:650}
+p,small{color:#51696f;font-size:13px;margin:4px 0 12px}
+textarea,button{display:block;width:100%;box-sizing:border-box;border-radius:10px;font:inherit;padding:12px}
+textarea{border:1px solid #bccfce;resize:vertical;color:inherit}
+button{margin:12px 0;background:#12655a;color:white;border:none;font-weight:600;cursor:pointer}
+button:hover{background:#114f48}button:disabled{opacity:.65}
+output:not(:empty){display:block;padding:12px;border-radius:10px;background:#daf6e9;font-weight:600;margin-bottom:12px;overflow-wrap:anywhere}
+output.error:not(:empty){background:#ffe9e1;color:#8a2c12}
+small{display:block;font-size:12px;margin:0}
