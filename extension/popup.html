@@ -3,12 +3,13 @@
 <meta charset="utf-8">
 <title>MCQ Pilot</title>
 <link rel="stylesheet" href="popup.css">
+<script defer src="questions.js"></script>
 <script defer src="popup.js"></script>
-<header><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#153c42"/><path d="M6 15 26 6 17 26 14 18Z" fill="#74f0c5"/><path d="m14 18 12-12" stroke="#153c42"/></svg>MCQ Pilot</header>
+<header><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#153c42"/><path d="M6 15 26 6 17 26 14 18Z" fill="#74f0c5"/><path d="m14 18 12-12" stroke="#153c42"/></svg>MCQ Pilot <span id="version">0.4.1</span></header>
 <label for="mcq">Question</label>
-<p>Detected questions appear here. You can also paste a question for analysis.</p>
+<p id="status">Checking local server…</p>
 <output aria-live="polite"></output>
-<textarea id="mcq" rows="7" placeholder="Which data structure follows FIFO?&#10;A. Stack&#10;B. Queue&#10;C. Tree&#10;D. Graph"></textarea>
+<textarea id="mcq" rows="7" placeholder="Paste a question followed by one choice per line."></textarea>
 <button id="run" disabled>Start auto mode</button>
 <button id="ask">Analyse question</button>
 <button id="advance">Answer &amp; Next →</button>

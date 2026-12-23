@@ -2,45 +2,16 @@ const field = document.querySelector("#mcq");
 const button = document.querySelector("#ask");
 const advance = document.querySelector("#advance");
 const output = document.querySelector("output");
-function parseMCQ(text) {
-  const lines = text.split(/[\r\n\u2028\u2029]+/).map(s => s.trim()).filter(Boolean);
-  // The first line starts the question. Each label starts a new choice,
-  // even when its text starts on the following line.
-  const label = /^(?:\(([A-D])\)|([A-D])[.)])\s*/i;
-  const rest = lines.slice(1);
-  if (!rest.some(line => label.test(line))) {
-    if (lines.length !== 5) throw Error("Include a question and four choices. For multiline text, label choices A. through D.");
-    return {question: lines[0], options: rest};
-  }
-
-  const groups = [[lines[0]]];
-  for (const line of rest) {
-    const match = line.match(label);
-    if (match) {
-      const letter = (match[1] || match[2]).toUpperCase();
-      if (letter !== "ABCD"[groups.length - 1]) {
-        throw Error("Select one question with choices A, B, C and D in order.");
-      }
-      groups.push([]);
-    }
-    const part = match ? line.slice(match[0].length).trim() : line;
-    if (part) groups[groups.length - 1].push(part);
-  }
-  const [question, ...options] = groups.map(parts => parts.join(" "));
-  if (options.length !== 4 || options.some(s => !s)) {
-    throw Error("Include text for all four choices, A through D.");
-  }
-  return {question, options};
-}
-
+let detected;
 const run = document.querySelector("#run");
 let tab, doc, captured, prediction, running=false;
 const send = (type,once=false)=>chrome.runtime.sendMessage({type,id:tab.id,doc,once,prediction});
 function show(state) {
   running = !!state.running;
+  if (running) { field.value=""; detected=null; prediction=null; doc=null; }
   run.textContent = running ? "Stop auto mode" : "Start auto mode";
   run.classList.toggle("stop",running);
-  field.readOnly = running;
+  field.readOnly = running || !!detected?.rows;
   button.disabled = running;
   advance.hidden = running;
   if (state.message) output.textContent = state.message;
@@ -52,10 +23,14 @@ async function load() {
   const res=await send("preview");
   if (res.q) {
     doc=res.q.doc;
-    captured=[res.q.question,...res.q.options.map((o,i)=>"ABCD"[i]+". "+o)].join("\n");
-    if (!field.value || field.readOnly) field.value=captured;
+    detected=payload(res.q);
+    prediction=null;
+    const format=opts=>opts.map((o,i)=>letters[i]+". "+o).join("\n");
+    captured=detected.question+"\n"+(detected.rows ?
+      detected.rows.map(r=>r.label+"\n"+format(r.options)).join("\n\n") : format(detected.options));
+    field.value=captured;
   } else if (!res.running) {
-    doc=null;
+    doc=null; detected=null; field.value="";
     try {
       const [frame]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>window.getSelection().toString()});
       if (!field.value) field.value=frame.result.trim();
@@ -86,17 +61,26 @@ button.onclick=async()=>{
   button.disabled=advance.disabled=run.disabled=field.readOnly=true;
   output.textContent="Checking…";
   try {
-    const data=parseMCQ(field.value);
+    const data=detected && field.value===captured ? detected : parseMCQ(field.value);
     const response=await fetch("http://127.0.0.1:5000/answer",{
       method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify(data),signal:AbortSignal.timeout(30000)
     });
     if(!response.ok) throw Error("Flask returned HTTP "+response.status);
     const {answer}=await response.json();
-    const i=["A","B","C","D"].indexOf(answer);
-    if(i<0) throw Error("Unexpected AI response.");
+    
+    if(!validAnswer(data,answer)) throw Error("Unexpected AI response.");
     if (captured===field.value) prediction={...data,answer};
-    output.textContent="Predicted answer · "+answer+". "+data.options[i];
+    output.textContent=data.rows ?
+      data.rows.map((row,i)=>row.label+" → "+row.options[letters.indexOf(answer[i])]).join("\n") :
+      "Predicted answer · "+answer+". "+data.options[letters.indexOf(answer)];
   } catch(e) {output.textContent=e.name==="TypeError"?"Check that Flask is running.":e.message;}
   finally {show({});}
 };
+
+const statusLine=document.querySelector("#status");
+fetch("http://127.0.0.1:5000/",{cache:"no-store",signal:AbortSignal.timeout(4000)})
+  .then(r=>r.json()).then(data=>{
+    statusLine.textContent=data.version==="0.4.1" ? "Flask 0.4.1 connected · 2–26 choices or matching" :
+      "Different backend detected. Stop the old server and run app_v041.py.";
+  }).catch(()=>{statusLine.textContent="Flask offline. Run app_v041.py in your project folder.";});

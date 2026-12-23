@@ -1,4 +1,5 @@
 importScripts("page.js");
+importScripts("questions.js");
 // Prefer session storage. If unavailable, a worker restart safely ends the run.
 const session = chrome.storage?.session;
 const temporary = new Map();
@@ -47,19 +48,19 @@ async function step(id,state) {
     if (!alive()) return;
     const cached=state.prediction;
     let answer;
-    if (cached && cached.question===q.question && JSON.stringify(cached.options)===JSON.stringify(q.options)) {
+    if (cached && cached.question===q.question && JSON.stringify(payload(cached))===JSON.stringify(payload(q))) {
       answer=cached.answer;
     } else {
       const response = await fetch("http://127.0.0.1:5000/answer",{
         method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({question:q.question,options:q.options}),
+        body:JSON.stringify(payload(q)),
         signal:AbortSignal.any([ctrl.signal,AbortSignal.timeout(25000)])
       });
       if (!response.ok) throw Error("Flask returned HTTP "+response.status+". Check your terminal.");
       answer = (await response.json()).answer;
     }
     if (!alive()) return;
-    if (!["A","B","C","D"].includes(answer)) throw Error("Unexpected AI response.");
+    if (!validAnswer(q,answer)) throw Error("Unexpected AI response.");
     await inspect(id,"select",q.doc,q,answer);
     if (!alive()) return;
     await set(id,{running:true,message:"Selected "+answer+". Checking Next…",expires:Date.now()+35000});

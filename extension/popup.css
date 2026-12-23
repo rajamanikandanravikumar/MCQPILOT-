@@ -15,3 +15,4 @@ button[hidden]{display:none}
 #run.stop{background:#a6372e}
 button:disabled{cursor:default}
 output:not(:empty){margin:12px 0}
+output{white-space:pre-line}
