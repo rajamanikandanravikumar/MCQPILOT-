@@ -4,8 +4,9 @@
 <title>MCQ Pilot</title>
 <link rel="stylesheet" href="popup.css">
 <script defer src="questions.js"></script>
+<script defer src="records.js"></script>
 <script defer src="popup.js"></script>
-<header><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#153c42"/><path d="M6 15 26 6 17 26 14 18Z" fill="#74f0c5"/><path d="m14 18 12-12" stroke="#153c42"/></svg>MCQ Pilot <span id="version">0.4.1</span></header>
+<header><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#153c42"/><path d="M6 15 26 6 17 26 14 18Z" fill="#74f0c5"/><path d="m14 18 12-12" stroke="#153c42"/></svg>MCQ Pilot <span id="version">0.5.2</span><a href="history.html" target="_blank">History ↗</a></header>
 <label for="mcq">Question</label>
 <p id="status">Checking local server…</p>
 <output aria-live="polite"></output>
@@ -15,5 +16,5 @@
 <button id="advance">Answer &amp; Next →</button>
 <small>Auto mode sends each text MCQ to Groq through Flask, selects the prediction and advances until stopped. AI can be wrong. No final submission.</small>
 
-<small>Use only where automated assistance is permitted.</small>
+<small>History stays in this browser until deleted. Use only where automated assistance is permitted.</small>
 </html>

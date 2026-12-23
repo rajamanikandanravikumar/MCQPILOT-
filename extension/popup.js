@@ -2,7 +2,7 @@ const field = document.querySelector("#mcq");
 const button = document.querySelector("#ask");
 const advance = document.querySelector("#advance");
 const output = document.querySelector("output");
-let detected;
+let detected, sourcePage;
 const run = document.querySelector("#run");
 let tab, doc, captured, prediction, running=false;
 const send = (type,once=false)=>chrome.runtime.sendMessage({type,id:tab.id,doc,once,prediction});
@@ -22,7 +22,7 @@ async function load() {
   [tab]=await chrome.tabs.query({active:true,currentWindow:true});
   const res=await send("preview");
   if (res.q) {
-    doc=res.q.doc;
+    doc=res.q.doc; sourcePage=res.q.page;
     detected=payload(res.q);
     prediction=null;
     const format=opts=>opts.map((o,i)=>letters[i]+". "+o).join("\n");
@@ -36,6 +36,7 @@ async function load() {
       if (!field.value) field.value=frame.result.trim();
     } catch {}
   }
+  if (res.q && !res.message) output.textContent = "";
   show(res);
   if(res.error) output.textContent=res.error+" Manual analysis is available.";
 }
@@ -60,21 +61,23 @@ field.oninput=()=>{prediction=null;output.textContent="";show({});};
 button.onclick=async()=>{
   button.disabled=advance.disabled=run.disabled=field.readOnly=true;
   output.textContent="Checking…";
+  let entry;
   try {
     const data=detected && field.value===captured ? detected : parseMCQ(field.value);
-    const response=await fetch("http://127.0.0.1:5000/answer",{
-      method:"POST",headers:{"Content-Type":"application/json"},
-      body:JSON.stringify(data),signal:AbortSignal.timeout(30000)
-    });
-    if(!response.ok) throw Error("Flask returned HTTP "+response.status);
-    const {answer}=await response.json();
+    entry=await Records.begin({...data,page:captured===field.value?sourcePage:null},"Analyse");
+    const answer=await predictQuestion(data,AbortSignal.timeout(30000));
     
     if(!validAnswer(data,answer)) throw Error("Unexpected AI response.");
-    if (captured===field.value) prediction={...data,answer};
+    await Records.patch(entry,{predicted:[answer].flat(),status:"Analysed"});
+    if (captured===field.value) prediction={...data,answer,entry};
     output.textContent=data.rows ?
       data.rows.map((row,i)=>row.label+" → "+row.options[letters.indexOf(answer[i])]).join("\n") :
       "Predicted answer · "+answer+". "+data.options[letters.indexOf(answer)];
-  } catch(e) {output.textContent=e.name==="TypeError"?"Check that Flask is running.":e.message;}
+  } catch(e) {
+    const error=e.name==="TypeError"?"Check that Flask is running.":e.message;
+    output.textContent=error;
+    await Records.patch(entry,{status:"Failed",error}).catch(()=>{output.textContent+=" History unavailable.";});
+  }
   finally {show({});}
 };
 

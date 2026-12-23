@@ -35,3 +35,30 @@ function parseMCQ(text) {
   if(options.length<2 || options.some(o=>!o)) throw Error("Include text for every choice.");
   return {question,options};
 }
+
+// Prefer native matching. Older Flask versions may accept only flat options.
+async function predictQuestion(data,signal){
+  const send=body=>fetch("http://127.0.0.1:5000/answer",{
+    method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify(body),signal
+  });
+  async function read(response,expected,where){
+    if(!response.ok) throw Error(where+" returned HTTP "+response.status+". Check Flask.");
+    const {answer}=await response.json();
+    if(!validAnswer(expected,answer)) throw Error(where+" returned an invalid choice.");
+    return answer;
+  }
+  const rows=data.rows;
+  if(!rows || rows.length!==1){
+    const response=await send(data);
+    if(!rows || response.status!==400) return read(response,data,"Flask");
+  }
+  const answers=[];
+  for(const [i,row] of rows.entries()){
+    const question=row.label===data.question ? data.question :
+      data.question+"\nChoose the best match for: "+row.label;
+    const single={question,options:row.options};
+    answers.push(await read(await send(single),single,"Dropdown "+(i+1)));
+  }
+  return answers;
+}

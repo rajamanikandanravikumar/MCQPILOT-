@@ -39,13 +39,30 @@ function practicePage(action, snapshot, letter) {
   const q = questions[0];
   const stem = q.querySelector(".qtext");
   const controls = selector=>[...q.querySelectorAll(selector)].filter(visible);
-  const radios = controls('.answer input[type="radio"], .formulation input[type="radio"]');
+  // Moodle may check its hidden reset radio while the question is unanswered.
+  // Filter once so extraction, selection and verification use identical indices.
+  function isReset(r) {
+    if (r.value === "-1" || /[_-]clear(?:choice)?$/i.test(r.id || "")) return true;
+    const reset = ".qtype_multichoice_clearchoice, .qtype_truefalse_clearchoice, [data-action='clearchoice']";
+    if (r.closest?.(reset)?.matches?.(reset)) return true;
+    const labels = [r.getAttribute?.("aria-label"), r.labels?.[0]?.textContent, r.parentElement?.textContent];
+    return labels.some(t => /^clear\s+my\s+choice\.?$/i.test(clean(t)));
+  }
+  const radios = controls('.answer input[type="radio"], .formulation input[type="radio"]').filter(r => !isReset(r));
   const menus = controls('.answer select, table select, .formulation select');
   if (!stem || q.querySelector('.answer input[type="checkbox"]') || (menus.length && radios.length))
     return fail("Unsupported question type. Review manually.");
   if (q.querySelector(".qtext img,.answer img,.qtext canvas,.answer canvas,.qtext video,.qtext audio"))
     return fail("This question contains media. Review it manually.");
-  const question = stem.innerText.replace(/[\u200b\ufeff]/g,"").trim();
+  let prompt=stem.innerText;
+  if(stem.querySelector("select")){
+    const copy=stem.cloneNode(true);
+    copy.querySelectorAll("select").forEach((menu,i)=>menu.replaceWith(" [blank "+(i+1)+"] "));
+    copy.querySelectorAll("label.sr-only,label.visually-hidden").forEach(el=>el.remove());
+    copy.querySelectorAll("br").forEach(el=>el.replaceWith("\n"));
+    prompt=copy.textContent;
+  }
+  const question = prompt.replace(/[\u200b\ufeff]/g,"").trim();
   const key = url.origin + url.pathname + "?attempt=" + attempt;
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   const valid = a=>a.length>=2 && a.length<=26 && a.every(Boolean) && new Set(a).size===a.length;
@@ -59,8 +76,8 @@ function practicePage(action, snapshot, letter) {
       if(menu.multiple || menu.matches(":disabled") || !menu.name) return fail("Unsupported dropdown.");
       const tr=menu.closest("tr");
       const node=tr?.querySelector("td.text,th.text,th[scope=row]") || tr?.cells[0] || menu.labels?.[0];
-      const label=menus.length===1 ? question : clean(node?.innerText);
-      if(!label || (menus.length>1 && node.contains(menu))) return fail("Cannot identify a dropdown row label.");
+      const label=menus.length===1 ? question : stem.contains(menu) ? "[blank "+(rows.length+1)+"]" : clean(node?.innerText);
+      if(!label || (menus.length>1 && !stem.contains(menu) && node?.contains(menu))) return fail("Cannot identify a dropdown row label.");
       const entries=Array.from(menu.options).filter((opt,i)=>!opt.disabled && !opt.hidden &&
         opt.value!=="" && !(i===0 && (/^(choose|select)( an option)?[.\s…]*$/i.test(clean(opt.text)))));
       const options=entries.map(opt=>clean(opt.text));
@@ -98,6 +115,9 @@ function practicePage(action, snapshot, letter) {
   const matches=()=>menus.length ?
     menus.every((m,i)=>m.isConnected && choices[i][indices[i]].selected) :
     radios[indices[0]].checked;
+  const observed=()=>menus.length ? choices.map(opts=>letters[opts.findIndex(o=>o.selected)] || null) :
+    [letters[radios.findIndex(r=>r.checked)] || null];
+  if(action==="observe") return {observed:observed()};
   if(action==="select"){
     if(selected>=0) return fail("Already answered. Your choices were preserved.");
     if(menus.length){
@@ -109,7 +129,7 @@ function practicePage(action, snapshot, letter) {
         for(const type of ["input","change"]) menu.dispatchEvent(new Event(type,{bubbles:true}));
       }
     }else radios[indices[0]].click();
-    return matches()?{ok:true}:fail("Review selections manually.");
+    return {ok:matches(),observed:observed()};
   }
   if(action!=="next" || !matches()) return fail("Selection changed. Stopped.");
   const next = [...form.querySelectorAll('input[name="next"],button[name="next"]')]

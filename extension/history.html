@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>History · MCQ Pilot</title>
+<link rel="stylesheet" href="history.css">
+<script defer src="records.js"></script><script defer src="history.js"></script></head>
+<body><main>
+<header><b>MCQ PILOT</b><span>Local history</span><button id="refresh">Refresh</button></header>
+<h1>Answer history</h1>
+<p>Choose the verified answer from your answer key. Accuracy counts only fully reviewed predictions. Every matching row must be correct.</p>
+<section id="summary"></section>
+<div class="bar">
+<input id="search" type="search" placeholder="Search questions and choices" aria-label="Search history">
+<select id="type" aria-label="Question type"><option>All types</option><option>MCQ</option><option>True/False</option><option>Matching</option></select>
+<select id="filter" aria-label="Result"><option>All results</option><option>Unreviewed</option><option>Incorrect</option><option>Correct</option><option>Selection mismatch</option><option>Failed</option><option>With notes</option></select>
+<button id="csv">Download CSV</button><button id="json">JSON</button><button class="danger" id="clear">Delete all</button></div>
+<p id="notice" role="status"></p>
+<div id="entries"></div>
+<button id="more" hidden>Show more</button>
+<footer>Stored in this Chrome profile. Downloads include question text and choices. Deleting history leaves downloaded copies intact.</footer>
+</main></body></html>

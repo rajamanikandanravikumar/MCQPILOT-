@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "MCQ Pilot",
-  "version": "0.4.1",
+  "version": "0.5.2",
   "description": "Read text questions and advance through a permitted Moodle practice quiz using your local MCQ Pilot server.",
   "permissions": [
     "activeTab",

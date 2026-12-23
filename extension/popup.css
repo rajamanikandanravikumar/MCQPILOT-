@@ -16,3 +16,4 @@ button[hidden]{display:none}
 button:disabled{cursor:default}
 output:not(:empty){margin:12px 0}
 output{white-space:pre-line}
+header a{margin-left:auto;color:#12655a;font-size:14px}#version{font-size:12px;color:#51696f}
