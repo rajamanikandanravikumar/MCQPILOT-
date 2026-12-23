@@ -1,8 +1,16 @@
 importScripts("page.js");
-const session = chrome.storage.session;
+// Prefer session storage. If unavailable, a worker restart safely ends the run.
+const session = chrome.storage?.session;
+const temporary = new Map();
 const active = new Map();
-const get = async id => (await session.get(String(id)))[id];
-const set = async (id,state) => session.set({[id]:state});
+const get = async id => session ? (await session.get(String(id)))[id] : temporary.get(id);
+const set = async (id,state) => {
+  if (session) await session.set({[id]:state});
+  else temporary.set(id,state);
+  // An open popup receives live progress without accessing storage directly.
+  chrome.runtime.sendMessage?.({type:"progress",id,running:state.running,
+    message:state.message}).catch(()=>{}); // No popup open.
+};
 
 async function inspect(id,action="read",doc=null,snapshot=null,letter=null) {
   const target = doc ? {tabId:id,documentIds:[doc]} : {tabId:id};
@@ -83,7 +91,7 @@ chrome.tabs.onUpdated.addListener(async (id,change)=>{
   if ((await get(id))?.waiting && !active.has(id)) await step(id,state);
 });
 chrome.tabs.onRemoved.addListener(id=>{
-  active.get(id)?.abort(); active.delete(id); session.remove(String(id));
+  active.get(id)?.abort(); active.delete(id); temporary.delete(id); session?.remove(String(id));
 });
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
   if (sender.url!==chrome.runtime.getURL("popup.html")) return;

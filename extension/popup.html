@@ -5,13 +5,14 @@
 <link rel="stylesheet" href="popup.css">
 <script defer src="popup.js"></script>
 <header><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#153c42"/><path d="M6 15 26 6 17 26 14 18Z" fill="#74f0c5"/><path d="m14 18 12-12" stroke="#153c42"/></svg>MCQ Pilot</header>
-<label for="mcq">Practice question</label>
+<label for="mcq">Question</label>
 <p>Detected questions appear here. You can also paste a question for analysis.</p>
+<output aria-live="polite"></output>
 <textarea id="mcq" rows="7" placeholder="Which data structure follows FIFO?&#10;A. Stack&#10;B. Queue&#10;C. Tree&#10;D. Graph"></textarea>
 <button id="run" disabled>Start auto mode</button>
 <button id="ask">Analyse question</button>
 <button id="advance">Answer &amp; Next →</button>
 <small>Auto mode sends each text MCQ to Groq through Flask, selects the prediction and advances until stopped. AI can be wrong. No final submission.</small>
-<output aria-live="polite"></output>
+
 <small>Use only where automated assistance is permitted.</small>
 </html>

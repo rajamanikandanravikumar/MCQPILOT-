@@ -65,9 +65,8 @@ async function load() {
   if(res.error) output.textContent=res.error+" Manual analysis is available.";
 }
 load().catch(()=>{output.textContent="Reopen the popup or use manual analysis.";});
-chrome.storage.onChanged.addListener((changes,area)=>{
-  const state=changes[tab?.id]?.newValue;
-  if (area==="session" && state) {
+chrome.runtime.onMessage.addListener((state,sender)=>{
+  if (sender.id===chrome.runtime.id && state.type==="progress" && state.id===tab?.id) {
     show(state);
     if(!state.running) load().catch(()=>{});
   }

@@ -5,13 +5,32 @@ function practicePage(action, snapshot, letter) {
   const url = new URL(location.href);
   const attempt = url.searchParams.get("attempt");
   const page = Number(url.searchParams.get("page") || 0);
-  const headings = document.querySelectorAll("h1,h2,.breadcrumb,[aria-label='breadcrumb' i],#page-navbar");
-  const practice = [document.title,...Array.from(headings,e=>e.innerText)]
-    .some(t=>/\bpractice\s+quiz\b/i.test(clean(t)));
+  // Moodle themes vary in the tags used for the course and activity breadcrumbs.
+  const headings = document.querySelectorAll(
+    "h1,h2,.breadcrumb,.breadcrumb-item,[aria-label*='breadcrumb' i],#page-navbar," +
+    "#page-header .page-header-headings,.page-context-header,.activity-header," +
+    "#page-header a[href*='/course/view.php'],#page-header a[href*='/mod/quiz/view.php']"
+  );
+  const labels = [document.title,...Array.from(headings,e=>e.innerText || e.textContent)]
+    .map(t=>clean(t).normalize("NFKC").replace(/[\u200c-\u200f\u2060\u00ad]/g,"")
+      .replace(/[\u2010-\u2015\u2212]/g,"-"));
+  const has = pattern => labels.some(text=>pattern.test(text));
+  const campus = /^https:\/\/lms\d*\.ai\.saveetha\.in$/i.test(url.origin);
+  const caCourse = has(/(?:^|[^a-z0-9])19\s*CS\s*305(?![a-z0-9])/i);
+  const caQuiz = has(/\bMCQ\s*-\s*[I1]\s*\(\s*Unit\s*-\s*[1I]\s*\)/i);
+  const dipCourse = has(/(?:^|[^a-z0-9])19\s*AI\s*406(?![a-z0-9])/i);
+  const dipQuiz = has(/\bEXP\s*2\s*-?\s*VIVA\b/i);
+  const practice = has(/\bpractice\s+quiz\b/i);
   const fail = error => ({error});
-  if (!practice || !url.pathname.endsWith("/mod/quiz/attempt.php") ||
+  if (!practice && !(campus && ((caCourse && caQuiz) || (dipCourse && dipQuiz)))) {
+    const course = caCourse ? "19CS305" : dipCourse ? "19AI406" : "no matching code";
+    const activity = caQuiz ? "Unit 1 MCQ" : dipQuiz ? "EXP 2-VIVA" : "no matching title";
+    return fail("Detection stopped. Site: " + url.hostname + (campus ? " (matched)" : " (unmatched)") +
+      ". Course: " + course + ". Activity: " + activity + ".");
+  }
+  if (!url.pathname.endsWith("/mod/quiz/attempt.php") ||
       !/^\d+$/.test(attempt) || !Number.isSafeInteger(page) || page < 0)
-    return fail("Open a Moodle page labelled Practice Quiz.");
+    return fail("Open the Moodle attempt page with a valid attempt and page number.");
   const form = document.querySelector("form#responseform");
   const questions = form ? [...form.querySelectorAll(".que")].filter(visible) : [];
   if (questions.length !== 1) return fail("Expected one visible practice question.");
@@ -23,7 +42,8 @@ function practicePage(action, snapshot, letter) {
     return fail("Expected four enabled choices and a question.");
   if (q.querySelector(".qtext img,.answer img,.qtext canvas,.answer canvas,.qtext video,.qtext audio"))
     return fail("This question contains media. Review it manually.");
-  const question = clean(stem.innerText);
+  // Preserve code line breaks and indentation when sending the question.
+  const question = stem.innerText.replace(/[\u200b\ufeff]/g,"").trim();
   const options = radios.map(r=>{
     const row = r.closest(".r0, .r1") || r.labels?.[0] || r.parentElement;
     const content = row.querySelector(".flex-fill, .answertext");
